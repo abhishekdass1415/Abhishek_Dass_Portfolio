@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { COLLECTIONS } from '@/lib/schema';
 import { CollectionPanel, CommentsPanel, MediaPanel, MessagesPanel, ProfilePanel } from './Panels';
 import AnalyticsPanel from './AnalyticsPanel';
+import ResumeBuilderPanel from './ResumeBuilderPanel';
 import ThemeToggleAdmin from './ThemeToggleAdmin';
 import { Icon } from '@/components/site/Icon';
 
 const TABS = [
   { id: 'profile', label: 'Profile & About' },
+  { id: 'resume', label: 'Resume Builder' },
   { id: 'analytics', label: 'Analytics & Traffic' },
   ...Object.values(COLLECTIONS).map((c) => ({ id: c.name, label: c.label })),
   { id: 'comments', label: 'Blog Comments' },
@@ -51,6 +53,7 @@ export default function Dashboard() {
         <main className="admin-main">
           <h1>{current.label}</h1>
           {tab === 'profile' && <ProfilePanel />}
+          {tab === 'resume' && <ResumeBuilderPanel />}
           {tab === 'analytics' && <AnalyticsPanel />}
           {tab === 'messages' && <MessagesPanel />}
           {tab === 'comments' && <CommentsPanel />}
