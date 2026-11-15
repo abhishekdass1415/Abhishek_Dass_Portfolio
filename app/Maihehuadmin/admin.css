@@ -32,6 +32,21 @@ body:has(.admin-shell) {
   background-color: #0c0d10;
 }
 
+.admin-shell ::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+.admin-shell ::-webkit-scrollbar-track {
+  background: var(--a-bg);
+}
+.admin-shell ::-webkit-scrollbar-thumb {
+  background: #ffd500;
+  border: 2px solid var(--a-bg);
+}
+.admin-shell ::-webkit-scrollbar-thumb:hover {
+  background: #e6c000;
+}
+
 .admin-shell .a-muted { color: var(--a-muted); margin: 0; font-size: 0.9rem; }
 .admin-shell .a-error { color: #c4161c; font-weight: 600; margin: 0.5rem 0; }
 [data-theme="dark"] .admin-shell .a-error { color: #ff7a7a; }

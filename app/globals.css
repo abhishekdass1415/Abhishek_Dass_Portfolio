@@ -126,7 +126,8 @@ a {
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
+  width: 14px;
+  height: 14px;
 }
 
 ::-webkit-scrollbar-track {
@@ -136,6 +137,10 @@ a {
 ::-webkit-scrollbar-thumb {
   background: var(--y);
   border: 2px solid var(--bg-alt);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #e6c000;
 }
 
 main {
