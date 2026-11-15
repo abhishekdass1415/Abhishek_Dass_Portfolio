@@ -505,16 +505,20 @@ body.admin-modal-open .admin-top {
 }
 .visitor-row {
   display: grid;
-  grid-template-columns: 105px 1fr 140px 85px;
-  gap: 0.8rem;
+  grid-template-columns: minmax(140px, 1.3fr) minmax(180px, 1.5fr) minmax(90px, 1fr) minmax(80px, 0.9fr) 75px;
+  gap: 0.75rem;
   align-items: center;
-  padding: 0.6rem 0.8rem;
+  padding: 0.65rem 0.85rem;
   background: var(--a-bg);
   border: 1px solid var(--a-soft);
   font-size: 0.83rem;
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
+}
+.visitor-device {
+  min-width: 0;
+  display: flex;
 }
 .visitor-device .dev-tag {
   display: inline-flex;
@@ -524,9 +528,49 @@ body.admin-modal-open .admin-top {
   font-weight: 700;
   padding: 0.2rem 0.45rem;
   border: 1px solid var(--a-line);
+  max-width: 100%;
 }
 .dev-tag.mobile { background: rgba(0, 210, 255, 0.15); color: var(--a-ink); }
 .dev-tag.desktop { background: rgba(255, 213, 0, 0.15); color: var(--a-ink); }
+.dev-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.visitor-location {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+.loc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.78rem;
+  color: var(--a-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.loc-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ip-badge {
+  background: var(--a-card);
+  border: 1px solid var(--a-soft);
+  padding: 0.1rem 0.35rem;
+  font-size: 0.72rem;
+  font-family: var(--font-mono, monospace);
+  color: var(--a-muted);
+  flex-shrink: 0;
+}
 .visitor-path {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -541,11 +585,17 @@ body.admin-modal-open .admin-top {
 }
 .visitor-time { text-align: right; font-family: var(--font-mono); font-size: 0.78rem; white-space: nowrap; flex-shrink: 0; }
 
-@media (max-width: 700px) {
+@media (max-width: 850px) {
   .visitor-row {
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto auto;
-    gap: 0.4rem;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 0.45rem;
+  }
+  .visitor-location {
+    grid-column: span 2;
+  }
+  .visitor-path {
+    grid-column: span 1;
   }
   .visitor-referrer, .visitor-time {
     grid-column: span 1;

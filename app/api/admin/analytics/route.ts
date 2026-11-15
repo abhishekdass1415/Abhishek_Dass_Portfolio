@@ -8,9 +8,10 @@ const DEFAULT_ANALYTICS = {
   todayDate: new Date().toISOString().slice(0, 10),
   todayViews: 0,
   todayUniques: 0,
-  devices: { desktop: 0, mobile: 0 },
+  devices: { desktop: 0, mobile: 0, tablet: 0 },
   referrers: {},
   topPages: {},
+  countries: {},
   recentVisitors: [],
 };
 

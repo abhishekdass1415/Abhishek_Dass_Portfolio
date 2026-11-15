@@ -23,6 +23,7 @@ export default function AnalyticsTracker() {
         path: pathname,
         referrer: document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : 'Direct',
         device: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop',
+        ua: navigator.userAgent || '',
       };
 
       const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });

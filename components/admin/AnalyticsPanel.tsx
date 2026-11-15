@@ -10,6 +10,11 @@ interface RecentVisit {
   path: string;
   referrer: string;
   device: string;
+  deviceDetails?: string;
+  ip?: string;
+  country?: string;
+  city?: string;
+  region?: string;
 }
 
 interface AnalyticsData {
@@ -18,9 +23,10 @@ interface AnalyticsData {
   todayDate: string;
   todayViews: number;
   todayUniques: number;
-  devices: { desktop: number; mobile: number };
+  devices: { desktop: number; mobile: number; tablet?: number };
   referrers: Record<string, number>;
   topPages: Record<string, number>;
+  countries?: Record<string, number>;
   recentVisitors: RecentVisit[];
 }
 
@@ -79,13 +85,14 @@ export default function AnalyticsPanel() {
     todayDate: '',
     todayViews: 0,
     todayUniques: 0,
-    devices: { desktop: 0, mobile: 0 },
+    devices: { desktop: 0, mobile: 0, tablet: 0 },
     referrers: {},
     topPages: {},
+    countries: {},
     recentVisitors: [],
   };
 
-  const totalDevices = (stats.devices.desktop || 0) + (stats.devices.mobile || 0);
+  const totalDevices = (stats.devices.desktop || 0) + (stats.devices.mobile || 0) + (stats.devices.tablet || 0);
   const desktopPct = totalDevices ? Math.round((stats.devices.desktop / totalDevices) * 100) : 0;
   const mobilePct = totalDevices ? Math.round((stats.devices.mobile / totalDevices) * 100) : 0;
 
@@ -96,6 +103,12 @@ export default function AnalyticsPanel() {
   const topPagesList = Object.entries(stats.topPages || {})
     .sort(([, a], [, b]) => b - a)
     .slice(0, 8);
+
+  const topCountriesList = Object.entries(stats.countries || {})
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 8);
+
+  const totalCountryViews = Object.values(stats.countries || {}).reduce((sum, n) => sum + n, 0) || stats.totalViews || 1;
 
   return (
     <div className="stack">
@@ -175,15 +188,51 @@ export default function AnalyticsPanel() {
         </div>
       </div>
 
-      {/* Two-column layout: Top Referrers & Top Pages */}
+      {/* Three-column layout: Referrers, Top Pages, and Country Distribution */}
       <div className="analytics-grid">
+        {/* Country Distribution */}
+        <section className="a-card">
+          <header className="a-card-head">
+            <div>
+              <h2>Country Distribution</h2>
+              <p className="a-muted">Where your viewers are located</p>
+            </div>
+            <Icon name="globe" size={18} />
+          </header>
+          {topCountriesList.length === 0 ? (
+            <p className="a-muted">No geographic data recorded yet.</p>
+          ) : (
+            <div className="analytics-list">
+              {topCountriesList.map(([country, count]) => {
+                const pct = Math.round((count / totalCountryViews) * 100);
+                return (
+                  <div key={country} className="stat-row">
+                    <div className="stat-info">
+                      <span className="stat-name" title={country}>
+                        🌍 {country}
+                      </span>
+                      <span className="stat-count">
+                        <strong>{count}</strong> ({pct}%)
+                      </span>
+                    </div>
+                    <div className="stat-bar-track">
+                      <div className="stat-bar-fill" style={{ width: `${Math.min(100, Math.max(8, pct))}%`, background: '#10b981' }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Traffic Sources */}
         <section className="a-card">
           <header className="a-card-head">
             <div>
               <h2>Traffic Sources (Referrers)</h2>
               <p className="a-muted">Where your visitors are finding you</p>
             </div>
-            <Icon name="globe" size={18} />
+            <Icon name="arrowUpRight" size={18} />
           </header>
           {topReferrers.length === 0 ? (
             <p className="a-muted">No referrer data recorded yet.</p>
@@ -209,6 +258,7 @@ export default function AnalyticsPanel() {
           )}
         </section>
 
+        {/* Top Pages */}
         <section className="a-card">
           <header className="a-card-head">
             <div>
@@ -247,7 +297,7 @@ export default function AnalyticsPanel() {
         <header className="a-card-head">
           <div>
             <h2>Recent Visitor Stream</h2>
-            <p className="a-muted">Live activity log of visitors browsing your site</p>
+            <p className="a-muted">Live activity log showing viewer device, IP address, and location</p>
           </div>
           <button onClick={handleReset} className="pencil danger" title="Reset all analytics data">
             <Icon name="trash" size={16} />
@@ -258,30 +308,52 @@ export default function AnalyticsPanel() {
           <p className="a-muted">Waiting for visitors... visits will appear here in real-time.</p>
         ) : (
           <div className="visitors-stream">
-            {stats.recentVisitors.map((visit) => (
-              <div key={visit.id} className="visitor-row">
-                <div className="visitor-device">
-                  {visit.device === 'Mobile' ? (
-                    <span className="dev-tag mobile" title="Mobile Phone">
-                      <Icon name="smartphone" size={14} /> Mobile
+            {stats.recentVisitors.map((visit) => {
+              const locationStr = [visit.city, visit.region, visit.country]
+                .filter(Boolean)
+                .join(', ') || visit.country || 'Unknown Location';
+
+              const shortLocation = [visit.city, visit.country].filter(Boolean).join(', ') || visit.country || 'Unknown';
+
+              return (
+                <div key={visit.id} className="visitor-row">
+                  {/* 1. Device Info (e.g. Windows 11 · Chrome) */}
+                  <div className="visitor-device">
+                    <span
+                      className={`dev-tag ${visit.device === 'Mobile' ? 'mobile' : 'desktop'}`}
+                      title={visit.deviceDetails || visit.device}
+                    >
+                      <Icon name={visit.device === 'Mobile' ? 'smartphone' : 'monitor'} size={14} />
+                      <span className="dev-text">{visit.deviceDetails || visit.device}</span>
                     </span>
-                  ) : (
-                    <span className="dev-tag desktop" title="Desktop / Laptop">
-                      <Icon name="monitor" size={14} /> Desktop
+                  </div>
+
+                  {/* 2. Location & IP Badges */}
+                  <div className="visitor-location" title={`${locationStr} (IP: ${visit.ip || 'Unknown'})`}>
+                    <span className="loc-badge">
+                      <Icon name="pin" size={13} />
+                      <span className="loc-text">{shortLocation}</span>
                     </span>
-                  )}
+                    {visit.ip && <code className="ip-badge">{visit.ip}</code>}
+                  </div>
+
+                  {/* 3. Visited Path */}
+                  <div className="visitor-path" title={visit.path}>
+                    <code>{visit.path}</code>
+                  </div>
+
+                  {/* 4. Referrer */}
+                  <div className="visitor-referrer" title={visit.referrer}>
+                    <span className="a-muted">via</span> {visit.referrer}
+                  </div>
+
+                  {/* 5. Timestamp */}
+                  <div className="visitor-time a-muted">
+                    {timeAgo(visit.timestamp)}
+                  </div>
                 </div>
-                <div className="visitor-path" title={visit.path}>
-                  <code>{visit.path}</code>
-                </div>
-                <div className="visitor-referrer" title={visit.referrer}>
-                  <span className="a-muted">via</span> {visit.referrer}
-                </div>
-                <div className="visitor-time a-muted">
-                  {timeAgo(visit.timestamp)}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
