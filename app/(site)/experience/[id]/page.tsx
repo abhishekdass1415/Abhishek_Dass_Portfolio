@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getPortfolio, getExperience } from '@/lib/data';
+import { getPortfolio, getExperience, getMediaTypes } from '@/lib/data';
 import PostBody from '@/components/blog/PostBody';
 import { Icon } from '@/components/site/Icon';
 
@@ -31,6 +31,7 @@ export default async function ExperiencePage({ params }: Props) {
   const { id } = await params;
   const [{ experience }, e] = await Promise.all([getPortfolio(), getExperience(id)]);
   if (!e) notFound();
+  const mediaTypes = e.images?.length ? await getMediaTypes(e.images) : {};
 
   const i = experience.findIndex((x) => x.id === e.id);
   const prev = i > 0 ? experience[i - 1] : experience[experience.length - 1];
@@ -108,7 +109,7 @@ export default async function ExperiencePage({ params }: Props) {
               <h2 className="mono" style={{ fontSize: '1rem', marginBottom: '1.2rem', color: 'var(--y)' }}>
                 // WORK &amp; EVENT GALLERY · CLICK TO ENLARGE
               </h2>
-              <InteractiveGallery images={e.images} title={`${e.role} at ${e.company}`} />
+              <InteractiveGallery images={e.images} title={`${e.role} at ${e.company}`} mediaTypes={mediaTypes} />
             </div>
           )}
         </div>

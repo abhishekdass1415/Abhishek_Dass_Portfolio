@@ -50,6 +50,25 @@ export async function getExperience(id: string): Promise<Experience | null> {
   return experience.find((e) => e.id === id) ?? null;
 }
 
+/** Resolve MIME types (e.g. "video/mp4") for any `/api/media/<id>` URLs. */
+export async function getMediaTypes(urls: string[] = []): Promise<Record<string, string>> {
+  const mediaUrls = urls.filter((u) => typeof u === 'string' && u.startsWith('/api/media/'));
+  if (mediaUrls.length === 0) return {};
+  try {
+    const items = await store.list('media');
+    const byId = new Map(items.map((m) => [m.id, String(m.type || '')]));
+    const result: Record<string, string> = {};
+    for (const url of mediaUrls) {
+      const id = url.slice('/api/media/'.length).split(/[?#]/)[0];
+      const mime = byId.get(id);
+      if (mime) result[url] = mime;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
 export function siteUrl() {
   return (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
 }

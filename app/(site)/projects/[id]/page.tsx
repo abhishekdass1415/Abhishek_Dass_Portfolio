@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getPortfolio, getProject } from '@/lib/data';
+import { getPortfolio, getProject, getMediaTypes } from '@/lib/data';
 import ProjectArt from '@/components/site/ProjectArt';
 import PostBody from '@/components/blog/PostBody';
 import { Icon } from '@/components/site/Icon';
@@ -28,6 +28,7 @@ export default async function ProjectPage({ params }: Props) {
   const { id } = await params;
   const [{ projects }, p] = await Promise.all([getPortfolio(), getProject(id)]);
   if (!p) notFound();
+  const mediaTypes = p.images?.length ? await getMediaTypes(p.images) : {};
 
   const i = projects.findIndex((x) => x.id === p.id);
   const prev = i > 0 ? projects[i - 1] : projects[projects.length - 1];
@@ -100,7 +101,7 @@ export default async function ProjectPage({ params }: Props) {
               <h2 className="mono" style={{ fontSize: '1rem', marginBottom: '1.2rem', color: 'var(--y)' }}>
                 // PROJECT GALLERY · CLICK TO ENLARGE
               </h2>
-              <InteractiveGallery images={p.images} title={p.title} />
+              <InteractiveGallery images={p.images} title={p.title} mediaTypes={mediaTypes} />
             </div>
           )}
         </div>

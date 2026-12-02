@@ -8,10 +8,57 @@ interface GalleryModalProps {
   images: string[];
   initialIndex?: number;
   altPrefix?: string;
+  mediaTypes?: Record<string, string>;
   onClose: () => void;
 }
 
-export function GalleryModal({ images, initialIndex = 0, altPrefix = 'Photo', onClose }: GalleryModalProps) {
+function isVideoMedia(url: string, mediaTypes?: Record<string, string>): boolean {
+  const mime = mediaTypes?.[url];
+  if (mime) return mime.startsWith('video/');
+  return /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(url);
+}
+
+function useResolvedMediaTypes(urls: string[], initial?: Record<string, string>) {
+  const [detected, setDetected] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const unknown = urls.filter(
+      (u) => u.startsWith('/api/media/') && !initial?.[u] && !detected[u]
+    );
+    if (unknown.length === 0) return;
+
+    Promise.all(
+      unknown.map(async (u) => {
+        try {
+          const res = await fetch(u, { method: 'HEAD' });
+          const ct = res.headers.get('content-type') || '';
+          return [u, ct] as const;
+        } catch {
+          return [u, ''] as const;
+        }
+      })
+    ).then((entries) => {
+      if (cancelled) return;
+      setDetected((prev) => {
+        const next = { ...prev };
+        for (const [u, ct] of entries) {
+          if (ct) next[u] = ct;
+        }
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [urls, initial, detected]);
+
+  return initial ? { ...detected, ...initial } : detected;
+}
+
+export function GalleryModal({ images, initialIndex = 0, altPrefix = 'Photo', mediaTypes, onClose }: GalleryModalProps) {
+  const resolvedTypes = useResolvedMediaTypes(images, mediaTypes);
   const [current, setCurrent] = useState(initialIndex);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -93,8 +140,12 @@ export function GalleryModal({ images, initialIndex = 0, altPrefix = 'Photo', on
     };
   }, [onClose, prev, next, scale, zoomIn, zoomOut, resetZoom]);
 
+  const currentUrl = images[current];
+  const currentIsVideo = isVideoMedia(currentUrl, resolvedTypes);
+
   // Handle wheel / touchpad pinch zoom towards cursor
   const handleWheel = (e: React.WheelEvent) => {
+    if (currentIsVideo) return;
     e.preventDefault();
     e.stopPropagation();
     const factor = e.deltaY < 0 ? 0.35 : -0.35;
@@ -154,22 +205,23 @@ export function GalleryModal({ images, initialIndex = 0, altPrefix = 'Photo', on
         }}
       >
         <div className="mono" style={{ color: 'var(--y)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span>PHOTO {current + 1} / {images.length}</span>
+          <span>{currentIsVideo ? 'VIDEO' : 'PHOTO'} {current + 1} / {images.length}</span>
           <span style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>(click anywhere outside to close)</span>
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-          {/* Zoom controls */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              background: 'var(--card)',
-              border: '1px solid var(--line)',
-              borderRadius: '4px',
-              overflow: 'hidden',
-              marginRight: '6px',
-            }}
-          >
+          {/* Zoom controls (images only) */}
+          {!currentIsVideo && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                background: 'var(--card)',
+                border: '1px solid var(--line)',
+                borderRadius: '4px',
+                overflow: 'hidden',
+                marginRight: '6px',
+              }}
+            >
             <button
               type="button"
               onClick={(e) => {
@@ -243,7 +295,8 @@ export function GalleryModal({ images, initialIndex = 0, altPrefix = 'Photo', on
                 Reset
               </button>
             )}
-          </div>
+            </div>
+          )}
 
           <button
             type="button"
@@ -364,25 +417,29 @@ export function GalleryModal({ images, initialIndex = 0, altPrefix = 'Photo', on
             if (scale === 1 && e.target === e.currentTarget) onClose();
           }}
         >
-          {/\.(mp4|webm|mov|ogg)$/i.test(images[current]) ? (
+          {currentIsVideo ? (
             <video
-              src={images[current]}
+              key={currentUrl}
+              src={currentUrl}
               controls
               autoPlay
               playsInline
+              preload="auto"
+              onClick={(e) => e.stopPropagation()}
               style={{
                 maxWidth: '100%',
                 maxHeight: '80vh',
                 borderRadius: '4px',
                 border: '2px solid var(--line)',
                 boxShadow: '0 20px 40px rgba(0,0,0,0.6)',
+                background: '#000',
               }}
             />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               ref={imgRef}
-              src={images[current]}
+              src={currentUrl}
               alt={`${altPrefix} ${current + 1}`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -448,7 +505,7 @@ export function GalleryModal({ images, initialIndex = 0, altPrefix = 'Photo', on
           }}
         >
           {images.map((img, i) => {
-            const isVid = /\.(mp4|webm|mov|ogg)$/i.test(img);
+            const isVid = isVideoMedia(img, resolvedTypes);
             return (
               <button
                 key={i}
@@ -468,7 +525,7 @@ export function GalleryModal({ images, initialIndex = 0, altPrefix = 'Photo', on
                 }}
               >
                 {isVid ? (
-                  <video src={img} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <video src={`${img}#t=0.1`} muted playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -482,8 +539,17 @@ export function GalleryModal({ images, initialIndex = 0, altPrefix = 'Photo', on
   );
 }
 
-export function InteractiveGallery({ images, title }: { images: string[]; title: string }) {
+export function InteractiveGallery({
+  images,
+  title,
+  mediaTypes,
+}: {
+  images: string[];
+  title: string;
+  mediaTypes?: Record<string, string>;
+}) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const resolvedTypes = useResolvedMediaTypes(images, mediaTypes);
 
   if (!images || images.length === 0) return null;
 
@@ -497,7 +563,7 @@ export function InteractiveGallery({ images, title }: { images: string[]; title:
         }}
       >
         {images.map((imgUrl, idx) => {
-          const isVid = /\.(mp4|webm|mov|ogg)$/i.test(imgUrl);
+          const isVid = isVideoMedia(imgUrl, resolvedTypes);
           return (
             <div
               key={idx}
@@ -511,23 +577,54 @@ export function InteractiveGallery({ images, title }: { images: string[]; title:
                   setOpenIndex(idx);
                 }
               }}
-              aria-label={`Open media ${idx + 1} in fullscreen`}
+              aria-label={`Open ${isVid ? 'video' : 'media'} ${idx + 1} in fullscreen`}
               style={{
                 overflow: 'hidden',
                 padding: 0,
-                cursor: 'zoom-in',
+                cursor: isVid ? 'pointer' : 'zoom-in',
                 position: 'relative',
                 aspectRatio: '16 / 10',
                 background: '#0c0d10',
               }}
             >
               {isVid ? (
-                <video
-                  src={imgUrl}
-                  muted
-                  playsInline
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
+                <>
+                  <video
+                    src={`${imgUrl}#t=0.1`}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: 'rgba(0,0,0,0.28)',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '54px',
+                        height: '54px',
+                        borderRadius: '50%',
+                        background: 'var(--y, #facc15)',
+                        color: '#111216',
+                        boxShadow: '0 6px 20px rgba(0,0,0,0.6)',
+                      }}
+                    >
+                      <Icon name="play" size={22} />
+                    </span>
+                  </div>
+                </>
               ) : (
                 <Image
                   src={imgUrl}
@@ -563,6 +660,7 @@ export function InteractiveGallery({ images, title }: { images: string[]; title:
           images={images}
           initialIndex={openIndex}
           altPrefix={title}
+          mediaTypes={resolvedTypes}
           onClose={() => setOpenIndex(null)}
         />
       )}
