@@ -123,6 +123,34 @@ body:has(.admin-shell) {
   border-color: #353a47;
   color: #f4f4ee;
 }
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.password-input-wrap input {
+  padding-right: 2.8rem !important;
+}
+.password-toggle {
+  position: absolute;
+  right: 0.45rem;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--a-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  color: var(--a-ink);
+  outline: none;
+}
 .check { display: inline-flex; gap: 0.5rem; align-items: center; font-weight: 600; }
 .a-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; width: 100%; box-sizing: border-box; }
 .a-grid .a-field { grid-column: 1 / -1; width: 100%; box-sizing: border-box; }
